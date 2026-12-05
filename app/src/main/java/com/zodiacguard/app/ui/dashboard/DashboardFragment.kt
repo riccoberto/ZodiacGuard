@@ -347,17 +347,19 @@ class DashboardFragment : Fragment() {
     }
 
     private fun showTimePickerAndRegister(type: String) {
+        val date = selectedDate
         val calendar = Calendar.getInstance()
         val picker = MaterialTimePicker.Builder().setTimeFormat(TimeFormat.CLOCK_24H).setHour(calendar.get(Calendar.HOUR_OF_DAY)).setMinute(calendar.get(Calendar.MINUTE)).setTitleText("Orario $type").build()
         picker.addOnPositiveButtonClickListener {
-            val newCal = Calendar.getInstance()
-            newCal.set(Calendar.HOUR_OF_DAY, picker.hour)
-            newCal.set(Calendar.MINUTE, picker.minute)
-            newCal.set(Calendar.SECOND, 0)
-            newCal.set(Calendar.MILLISECOND, 0)
-            val entry = WorkEntry(newCal.timeInMillis, type, selectedActivity, selectedLocation, selectedDate)
+            val entry = WorkEntry(
+                WorkEntry.timestampFor(date, picker.hour, picker.minute),
+                type,
+                selectedActivity,
+                selectedLocation,
+                date
+            )
             viewLifecycleOwner.lifecycleScope.launch {
-                workDataStore.addEntry(entry)
+                workDataStore.saveEntryForDate(entry)
                 Toast.makeText(requireContext(), "$type registrata alle ${picker.hour}:${picker.minute}", Toast.LENGTH_SHORT).show()
             }
         }
@@ -372,19 +374,20 @@ class DashboardFragment : Fragment() {
     }
 
     private fun showAddEditDialog(existingEntry: WorkEntry?) {
-        val calendar = Calendar.getInstance()
-        calendar.timeInMillis = existingEntry!!.timestamp
+        val entry = requireNotNull(existingEntry)
+        val date = entry.date
+        val calendar = Calendar.getInstance().apply { timeInMillis = entry.timestamp }
         val picker = MaterialTimePicker.Builder().setTimeFormat(TimeFormat.CLOCK_24H).setHour(calendar.get(Calendar.HOUR_OF_DAY)).setMinute(calendar.get(Calendar.MINUTE)).setTitleText("Modifica Orario").build()
         picker.addOnPositiveButtonClickListener {
-            val newCal = Calendar.getInstance()
-            newCal.set(Calendar.HOUR_OF_DAY, picker.hour)
-            newCal.set(Calendar.MINUTE, picker.minute)
-            newCal.set(Calendar.SECOND, 0)
-            newCal.set(Calendar.MILLISECOND, 0)
-            val newEntry = WorkEntry(newCal.timeInMillis, existingEntry.type, existingEntry.activity, existingEntry.location, selectedDate)
+            val newEntry = WorkEntry(
+                WorkEntry.timestampFor(date, picker.hour, picker.minute),
+                entry.type,
+                entry.activity,
+                entry.location,
+                date
+            )
             viewLifecycleOwner.lifecycleScope.launch {
-                workDataStore.deleteEntry(existingEntry)
-                workDataStore.addEntry(newEntry)
+                workDataStore.saveEntryForDate(newEntry, replacing = entry)
             }
         }
         picker.show(parentFragmentManager, "time_picker_edit")

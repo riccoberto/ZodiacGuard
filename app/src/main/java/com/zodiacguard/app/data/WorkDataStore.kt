@@ -47,6 +47,34 @@ class WorkDataStore(private val context: Context) {
         }
     }
 
+    suspend fun saveEntryForDate(entry: WorkEntry, replacing: WorkEntry? = null) {
+        require(replacing == null || replacing.date == entry.date) {
+            "La marcatura da sostituire deve appartenere alla stessa giornata"
+        }
+        context.dataStore.edit { prefs ->
+            val currentEntries = (prefs[KEY_ENTRIES] ?: "")
+                .lineSequence()
+                .mapNotNull(WorkEntry::fromJson)
+                .toList()
+            val dayEntries = currentEntries.filter { it.date == entry.date }
+            val rewrittenDay = dayEntries.map { it.withDate(entry.date) }.toMutableList()
+
+            if (replacing == null) {
+                rewrittenDay.add(entry)
+            } else {
+                val index = dayEntries.indexOf(replacing)
+                check(index >= 0) { "La marcatura da sostituire non è più presente" }
+                rewrittenDay[index] = entry
+            }
+
+            prefs[KEY_ENTRIES] = (
+                currentEntries.filterNot { it.date == entry.date } + rewrittenDay
+                )
+                .sortedBy { it.timestamp }
+                .joinToString("\n", transform = WorkEntry::toJson)
+        }
+    }
+
     suspend fun deleteEntry(entry: WorkEntry) {
         val currentList = entriesFlow.first()
         val newList = currentList.filter { it.timestamp != entry.timestamp }
