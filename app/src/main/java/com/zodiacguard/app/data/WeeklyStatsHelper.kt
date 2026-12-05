@@ -22,7 +22,10 @@ object WeeklyStatsHelper {
         val weekStartDate: String, // NUOVO
         val weekEndDate: String,    // NUOVO
         val holidayDates: List<String> = emptyList(),
-        val sickDates: List<String> = emptyList()
+        val sickDates: List<String> = emptyList(),
+        val strikeDates: List<String> = emptyList(),
+        val restDates: List<String> = emptyList(),
+        val totalTravelKm: Double = 0.0
     )
 
     fun calculateWeeklyStats(
@@ -31,7 +34,8 @@ object WeeklyStatsHelper {
         year: Int,
         weekOfYear: Int,
         weeklyHours: Int,
-        weeklyMinutes: Int = 0
+        weeklyMinutes: Int = 0,
+        specialDayModes: Map<String, String> = emptyMap()
     ): WeeklyStats {
         val weekCalendar = Calendar.getInstance(Locale.ITALY).apply {
             firstDayOfWeek = Calendar.MONDAY
@@ -50,9 +54,10 @@ object WeeklyStatsHelper {
         val weekEntries = allEntries.filter { entry ->
             entry.date in startDateIso..endDateIso
         }
+        val weekSpecialModes = specialDayModes.filterKeys { it in startDateIso..endDateIso }
         val totalContractMinutes = weeklyHours * 60 + weeklyMinutes
 
-        if (weekEntries.isEmpty()) {
+        if (weekEntries.isEmpty() && weekSpecialModes.isEmpty()) {
             return WeeklyStats(
                 0, 0, 0, 0, StatsHelper.ChartDistribution(),
                 0, totalContractMinutes, -totalContractMinutes,
@@ -61,6 +66,8 @@ object WeeklyStatsHelper {
         }
 
         val entriesByDate = weekEntries.groupBy { it.date }
+            .toMutableMap()
+            .apply { weekSpecialModes.keys.forEach { putIfAbsent(it, emptyList()) } }
         
         var totalOrdinary = 0
         var totalOvertime = 0
@@ -74,12 +81,18 @@ object WeeklyStatsHelper {
         var mealTickets = 0
         val holidayDates = mutableListOf<String>()
         val sickDates = mutableListOf<String>()
+        val strikeDates = mutableListOf<String>()
+        val restDates = mutableListOf<String>()
+        var totalTravelKm = 0.0
 
         for ((date, entries) in entriesByDate) {
-            val sorted = entries.sortedBy { it.timestamp }
-            val activity = sorted.first().activity
+            val specialMode = weekSpecialModes[date]
+            val sorted = if (specialMode != null) emptyList() else entries.sortedBy { it.timestamp }
+            val activity = specialMode ?: sorted.firstOrNull()?.activity.orEmpty()
             if (activity == "Ferie") holidayDates.add(date)
             if (activity == "Malattia") sickDates.add(date)
+            if (activity == "Sciopero") strikeDates.add(date)
+            if (activity == "Riposo") restDates.add(date)
             val isProduction = productionDays.contains(date)
             
             var workMinutes = 0
@@ -93,12 +106,14 @@ object WeeklyStatsHelper {
                 }
             }
 
-            val location = sorted.first().location
-            val travelMinutes = when (location) {
-                "Vignola", "Castelfranco" -> 90
-                "Bologna" -> 120
-                else -> 0
+            val location = sorted.firstOrNull()?.location.orEmpty()
+            val travel = if (specialMode != null) {
+                DailyTravel(0, 0.0, isBase = true)
+            } else {
+                WorkTravel.forEntries(sorted)
             }
+            val travelMinutes = travel.minutes
+            totalTravelKm += travel.kilometers
 
             val totalDayMinutes = workMinutes + travelMinutes
             val breakdown = StatsHelper.classifyDailyTime(
@@ -121,8 +136,10 @@ object WeeklyStatsHelper {
                 teatriniCount[activity] = teatriniCount.getOrDefault(activity, 0) + 1
             }
 
-            locationsCount[location] = locationsCount.getOrDefault(location, 0) + 1
-            if (location != "Modena") outOfTownDays++
+            if (location.isNotEmpty()) {
+                locationsCount[location] = locationsCount.getOrDefault(location, 0) + 1
+            }
+            if (location.isNotEmpty() && !travel.isBase) outOfTownDays++
 
             var lastExitTime: Long? = null
             for (entry in sorted) {
@@ -145,7 +162,8 @@ object WeeklyStatsHelper {
             StatsHelper.calculateChartDistribution(dailyTimeInputs),
             totalWorked, totalContractMinutes, balance,
             teatriniCount, locationsCount, outOfTownDays, mealTickets,
-            startDate, endDate, holidayDates.sorted(), sickDates.sorted()
+            startDate, endDate, holidayDates.sorted(), sickDates.sorted(),
+            strikeDates.sorted(), restDates.sorted(), totalTravelKm
         )
     }
 }

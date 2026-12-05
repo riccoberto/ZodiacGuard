@@ -34,87 +34,88 @@ class CustomCalendarDialog(
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val selectedCal = Calendar.getInstance()
-        selectedCal.time = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(selectedDate) ?: Date()
-        
-        val year = selectedCal.get(Calendar.YEAR)
-        val month = selectedCal.get(Calendar.MONTH)
-
         val tvMonthYear = view.findViewById<TextView>(R.id.tvMonthYear)
         val gridCalendar = view.findViewById<GridLayout>(R.id.gridCalendar)
         val btnClose = view.findViewById<Button>(R.id.btnClose)
-
-        val sdf = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
-        val cal = Calendar.getInstance()
-        cal.set(year, month, 1)
-        tvMonthYear.text = sdf.format(cal.time).replaceFirstChar { it.uppercase() }
-
-        // Configura la griglia (7 colonne per i giorni della settimana)
-        gridCalendar.columnCount = 7
-
-        // Aggiungi header dei giorni
-        val daysOfWeek = arrayOf("L", "M", "M", "G", "V", "S", "D")
-        for (day in daysOfWeek) {
-            val textView = TextView(requireContext())
-            textView.text = day
-            textView.setTextColor(Color.parseColor("#FFD700"))
-            textView.textSize = 14f
-            textView.setPadding(8, 8, 8, 8)
-            textView.gravity = android.view.Gravity.CENTER
-            gridCalendar.addView(textView)
+        val displayedMonth = Calendar.getInstance().apply {
+            time = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(selectedDate) ?: Date()
+            set(Calendar.DAY_OF_MONTH, 1)
         }
 
-        // Calcola il primo giorno del mese e i giorni totali
-        cal.set(Calendar.DAY_OF_MONTH, 1)
-        val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1 // 0 = Domenica, ma vogliamo Lunedì = 0
-        val adjustedFirstDay = if (firstDayOfWeek == 0) 6 else firstDayOfWeek - 1
-        val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-
-        // Aggiungi spazi vuoti per i giorni prima del primo
-        for (i in 0 until adjustedFirstDay) {
-            val emptyView = TextView(requireContext())
-            emptyView.text = ""
-            gridCalendar.addView(emptyView)
+        view.findViewById<Button>(R.id.btnPrevMonth).setOnClickListener {
+            displayedMonth.add(Calendar.MONTH, -1)
+            renderMonth(displayedMonth, tvMonthYear, gridCalendar)
         }
-
-        // Aggiungi i giorni del mese
-        val sdfDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        for (day in 1..daysInMonth) {
-            val dateStr = sdfDate.format(Calendar.getInstance().apply {
-                set(year, month, day)
-            }.time)
-
-            val textView = TextView(requireContext())
-            textView.text = day.toString()
-            textView.textSize = 16f
-            textView.setPadding(12, 12, 12, 12)
-            textView.gravity = android.view.Gravity.CENTER
-
-            // Colore diverso se il giorno ha dati
-            if (datesWithData.contains(dateStr)) {
-                textView.setBackgroundColor(Color.parseColor("#4A90E2")) // Blu per giorni con dati
-                textView.setTextColor(Color.WHITE)
-            } else {
-                textView.setBackgroundColor(Color.TRANSPARENT)
-                textView.setTextColor(Color.WHITE)
-            }
-
-            // Evidenzia la data selezionata
-            if (dateStr == selectedDate) {
-                textView.setBackgroundColor(Color.parseColor("#FFD700")) // Oro per data selezionata
-                textView.setTextColor(Color.parseColor("#000033"))
-            }
-
-            textView.setOnClickListener {
-                onDateSelected(dateStr)
-                dismiss()
-            }
-
-            gridCalendar.addView(textView)
+        view.findViewById<Button>(R.id.btnNextMonth).setOnClickListener {
+            displayedMonth.add(Calendar.MONTH, 1)
+            renderMonth(displayedMonth, tvMonthYear, gridCalendar)
         }
+        renderMonth(displayedMonth, tvMonthYear, gridCalendar)
 
         btnClose.setOnClickListener {
             dismiss()
+        }
+    }
+
+    private fun renderMonth(
+        month: Calendar,
+        title: TextView,
+        grid: GridLayout
+    ) {
+        val calendar = month.clone() as Calendar
+        val year = calendar.get(Calendar.YEAR)
+        val monthIndex = calendar.get(Calendar.MONTH)
+        val monthFormatter = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
+        title.text = monthFormatter.format(calendar.time).replaceFirstChar { it.uppercase() }
+
+        grid.removeAllViews()
+        grid.columnCount = 7
+        arrayOf("L", "M", "M", "G", "V", "S", "D").forEach { day ->
+            grid.addView(TextView(requireContext()).apply {
+                text = day
+                setTextColor(Color.parseColor("#FFD700"))
+                textSize = 14f
+                setPadding(8, 8, 8, 8)
+                gravity = android.view.Gravity.CENTER
+            })
+        }
+
+        calendar.set(Calendar.DAY_OF_MONTH, 1)
+        val firstDayOfWeek = calendar.get(Calendar.DAY_OF_WEEK) - 1
+        val adjustedFirstDay = if (firstDayOfWeek == 0) 6 else firstDayOfWeek - 1
+        repeat(adjustedFirstDay) {
+            grid.addView(TextView(requireContext()))
+        }
+
+        val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+        val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+        for (day in 1..daysInMonth) {
+            val date = Calendar.getInstance().apply {
+                clear()
+                set(year, monthIndex, day)
+            }
+            val dateString = dateFormatter.format(date.time)
+            grid.addView(TextView(requireContext()).apply {
+                text = day.toString()
+                textSize = 16f
+                setPadding(12, 12, 12, 12)
+                gravity = android.view.Gravity.CENTER
+                if (dateString in datesWithData) {
+                    setBackgroundColor(Color.parseColor("#4A90E2"))
+                    setTextColor(Color.WHITE)
+                } else {
+                    setBackgroundColor(Color.TRANSPARENT)
+                    setTextColor(Color.WHITE)
+                }
+                if (dateString == selectedDate) {
+                    setBackgroundColor(Color.parseColor("#FFD700"))
+                    setTextColor(Color.parseColor("#000033"))
+                }
+                setOnClickListener {
+                    onDateSelected(dateString)
+                    dismiss()
+                }
+            })
         }
     }
 }

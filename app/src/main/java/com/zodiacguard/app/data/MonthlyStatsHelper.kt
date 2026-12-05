@@ -19,7 +19,8 @@ object MonthlyStatsHelper {
         val outOfTownDays: Int,
         val mealTickets: Int,
         val dailyStats: List<DailySummary>,
-        val workingDaysInMonth: Int
+        val workingDaysInMonth: Int,
+        val totalTravelKm: Double = 0.0
     )
 
     data class DailySummary(
@@ -35,7 +36,9 @@ object MonthlyStatsHelper {
         val mealTickets: Int = 0,
         val overtimeMinutes: Int = 0,
         val note: String = "",
-        val includeNoteInPdf: Boolean = false
+        val includeNoteInPdf: Boolean = false,
+        val travelKm: Double = 0.0,
+        val isBaseLocation: Boolean = true
     )
 
     fun sortDailyStatsNearestFirst(
@@ -93,7 +96,8 @@ object MonthlyStatsHelper {
         workDays: Int,
         weeklyMinutes: Int = 0,
         dailyNotes: Map<String, String> = emptyMap(),
-        notesIncludedInPdf: Set<String> = emptySet()
+        notesIncludedInPdf: Set<String> = emptySet(),
+        specialDayModes: Map<String, String> = emptyMap()
     ): MonthlyStats {
         val monthPrefix = String.format(Locale.ROOT, "%04d-%02d", year, month)
         val monthEntries = allEntries.filter { it.date.startsWith(monthPrefix) }
@@ -105,18 +109,25 @@ object MonthlyStatsHelper {
         val includedNoteDates = notesIncludedInPdf.filter { date ->
             date.startsWith(monthPrefix) && !dailyNotes[date].isNullOrBlank()
         }.toSet()
-        if (monthEntries.isEmpty() && includedNoteDates.isEmpty()) {
+        val includedSpecialDates = specialDayModes.keys
+            .filter { it.startsWith(monthPrefix) }
+            .toSet()
+        if (monthEntries.isEmpty() && includedNoteDates.isEmpty() &&
+            includedSpecialDates.isEmpty()
+        ) {
             return MonthlyStats(0, 0, 0, 0, 0, totalContractMinutes, -totalContractMinutes, 
                 emptyMap(), emptyList(), emptyMap(), 0, 0, emptyList(), workingDaysInMonth)
         }
 
         val entriesByDate = monthEntries.groupBy { it.date }.toMutableMap()
         includedNoteDates.forEach { date -> entriesByDate.putIfAbsent(date, emptyList()) }
+        includedSpecialDates.forEach { date -> entriesByDate.putIfAbsent(date, emptyList()) }
         
         var totalOrdinary = 0
         var totalOvertime = 0
         var totalBank = 0
         var totalTravel = 0
+        var totalTravelKm = 0.0
         var totalWorked = 0
         val teatriniCount = mutableMapOf<String, Int>()
         val teatriniDaysList = mutableListOf<String>()
@@ -126,7 +137,8 @@ object MonthlyStatsHelper {
         val dailySummaries = mutableListOf<DailySummary>()
 
         for ((date, entries) in entriesByDate) {
-            val sorted = entries.sortedBy { it.timestamp }
+            val specialMode = specialDayModes[date]
+            val sorted = if (specialMode != null) emptyList() else entries.sortedBy { it.timestamp }
             val isProduction = productionDays.contains(date)
             
             var workMinutes = 0
@@ -140,12 +152,14 @@ object MonthlyStatsHelper {
                 }
             }
 
-            val location = sorted.firstOrNull()?.location.orEmpty()
-            val travelMinutes = when (location) {
-                "Vignola", "Castelfranco" -> 90
-                "Bologna" -> 120
-                else -> 0
+            val location = if (specialMode != null) "" else sorted.firstOrNull()?.location.orEmpty()
+            val travel = if (specialMode != null) {
+                DailyTravel(0, 0.0, isBase = true)
+            } else {
+                WorkTravel.forEntries(sorted)
             }
+            val travelMinutes = travel.minutes
+            val travelKm = travel.kilometers
 
             val totalDayMinutes = workMinutes + travelMinutes
             val breakdown = StatsHelper.classifyDailyTime(
@@ -156,12 +170,13 @@ object MonthlyStatsHelper {
 
             totalWorked += totalDayMinutes
             totalTravel += travelMinutes
+            totalTravelKm += travelKm
 
             totalOvertime += breakdown.overtimeMinutes
             totalBank += breakdown.bankMinutes
             totalOrdinary += breakdown.ordinaryMinutes
 
-            val activity = sorted.firstOrNull()?.activity.orEmpty()
+            val activity = specialMode ?: sorted.firstOrNull()?.activity.orEmpty()
             val isTeatrino = activity.startsWith("Teatrino")
             
             if (isTeatrino) {
@@ -171,7 +186,7 @@ object MonthlyStatsHelper {
 
             if (location.isNotEmpty()) {
                 locationsCount[location] = locationsCount.getOrDefault(location, 0) + 1
-                if (location != "Modena") outOfTownDays++
+                if (!travel.isBase) outOfTownDays++
             }
 
             var hasMealTicket = false
@@ -205,7 +220,9 @@ object MonthlyStatsHelper {
                     mealTickets = dailyMealTickets,
                     overtimeMinutes = breakdown.overtimeMinutes,
                     note = dailyNotes[date].orEmpty(),
-                    includeNoteInPdf = date in includedNoteDates
+                    includeNoteInPdf = date in includedNoteDates,
+                    travelKm = travelKm,
+                    isBaseLocation = travel.isBase
                 )
             )
         }
@@ -219,7 +236,7 @@ object MonthlyStatsHelper {
             totalOrdinary, totalOvertime, totalBank, totalTravel,
             totalWorked, totalContractMinutes, balance,
             teatriniCount, teatriniDaysList.sorted(), locationsCount, outOfTownDays, mealTickets,
-                       sortedDailyStats, workingDaysInMonth
+                       sortedDailyStats, workingDaysInMonth, totalTravelKm
         )
     }
 
@@ -290,7 +307,7 @@ object MonthlyStatsHelper {
             val dateFormatted = formatDate(day.date)
             val symbols = buildString {
                 if (day.isTeatrino) append("🎭")
-                if (day.location != "Modena") append("🚗")
+                if (!day.isBaseLocation) append("🚗")
                 if (day.isProduction) append("⚙️")
                 if (day.hasMealTicket) append("🍽️")
             }
@@ -303,6 +320,7 @@ object MonthlyStatsHelper {
             if (day.travelMinutes > 0) {
                 sb.appendLine("   Viaggio: ${minutesToText(day.travelMinutes)}")
             }
+            if (day.travelKm > 0) sb.appendLine("   Km viaggio: ${formatKm(day.travelKm)}")
             sb.appendLine("   Produzione: ${if (day.isProduction) "SÌ" else "NO"}")
             sb.appendLine("   Buoni pasto: ${if (day.hasMealTicket) "2" else "0"}")
             
@@ -312,11 +330,16 @@ object MonthlyStatsHelper {
                     val time = timeFormat.format(Date(entry.timestamp))
                     sb.appendLine("     - $time ${entry.type}")
                 }
+            } else if (day.activity in setOf("Sciopero", "Riposo")) {
+                sb.appendLine("   Marcature: ${day.activity}")
             }
         }
         
         return sb.toString()
     }
+
+    fun formatKm(kilometers: Double): String =
+        String.format(Locale.ITALY, "%.1f km", kilometers)
 
     // NUOVO: Esporta tutti i dati in formato JSON per backup
     fun exportAllData(

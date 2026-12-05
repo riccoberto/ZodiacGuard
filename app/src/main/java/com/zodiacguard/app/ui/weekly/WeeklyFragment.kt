@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.zodiacguard.app.data.ContractDataStore
+import com.zodiacguard.app.data.MonthlyStatsHelper
 import com.zodiacguard.app.data.WeeklyStatsHelper
 import com.zodiacguard.app.data.WorkDataStore
 import com.zodiacguard.app.databinding.FragmentWeeklyBinding
@@ -66,9 +67,16 @@ class WeeklyFragment : Fragment() {
             val weeklyMinutes = contractDataStore.weeklyMinutesFlow.first()
             
             val productionDates = workDataStore.productionDaysFlow.first()
+            val specialDayModes = workDataStore.specialDayModesFlow.first()
             
             val stats = WeeklyStatsHelper.calculateWeeklyStats(
-                allEntries, productionDates, year, week, weeklyHours, weeklyMinutes
+                allEntries,
+                productionDates,
+                year,
+                week,
+                weeklyHours,
+                weeklyMinutes,
+                specialDayModes
             )
             displayStats(stats)
         }
@@ -84,6 +92,8 @@ class WeeklyFragment : Fragment() {
         binding.tvTotalOvertime.text = "Straordinari: ${formatMin(stats.totalOvertimeMinutes)}"
         binding.tvTotalBank.text = "Banca ore: ${formatMin(stats.totalBankMinutes)}"
         binding.tvTotalTravel.text = "Viaggio: ${formatMin(stats.totalTravelMinutes)}"
+        binding.tvTotalTravelKm.text =
+            "Chilometri viaggio: ${MonthlyStatsHelper.formatKm(stats.totalTravelKm)}"
         
         val sign = if (stats.balanceMinutes >= 0) "+" else ""
         binding.tvBalance.text = "Saldo: $sign${formatMin(stats.balanceMinutes)}"
@@ -130,6 +140,12 @@ class WeeklyFragment : Fragment() {
             if (stats.sickDates.isNotEmpty()) {
                 add("Malattia: ${stats.sickDates.joinToString(", ") { formatShortDate(it) }}")
             }
+            if (stats.strikeDates.isNotEmpty()) {
+                add("Sciopero: ${stats.strikeDates.joinToString(", ") { formatShortDate(it) }}")
+            }
+            if (stats.restDates.isNotEmpty()) {
+                add("Riposo: ${stats.restDates.joinToString(", ") { formatShortDate(it) }}")
+            }
         }
         binding.tvAbsenceSummary.text = currentAbsenceSummary.joinToString("\n")
         binding.tvAbsenceSummary.visibility =
@@ -147,6 +163,7 @@ class WeeklyFragment : Fragment() {
             Straordinari: ${binding.tvTotalOvertime.text.toString().substringAfter(": ")}
             Banca ore: ${binding.tvTotalBank.text.toString().substringAfter(": ")}
             Viaggio: ${binding.tvTotalTravel.text.toString().substringAfter(": ")}
+            Km viaggio: ${binding.tvTotalTravelKm.text.toString().substringAfter(": ")}
             Saldo: ${binding.tvBalance.text.toString().substringAfter(": ")}
             Teatrini: ${statsSummary(summary)}
             Sedi nella settimana: ${statsSummary(locations)}

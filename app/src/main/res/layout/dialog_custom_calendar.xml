@@ -6,16 +6,40 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <TextView
-        android:id="@+id/tvMonthYear"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Ottobre 2026"
-        android:textColor="@color/zodiac_gold"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:layout_marginBottom="16dp" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="16dp">
+
+        <Button
+            android:id="@+id/btnPrevMonth"
+            android:layout_width="48dp"
+            android:layout_height="44dp"
+            android:text="◀"
+            android:textColor="@color/zodiac_navy"
+            android:backgroundTint="@color/zodiac_gold" />
+
+        <TextView
+            android:id="@+id/tvMonthYear"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Ottobre 2026"
+            android:textColor="@color/zodiac_gold"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:gravity="center" />
+
+        <Button
+            android:id="@+id/btnNextMonth"
+            android:layout_width="48dp"
+            android:layout_height="44dp"
+            android:text="▶"
+            android:textColor="@color/zodiac_navy"
+            android:backgroundTint="@color/zodiac_gold" />
+    </LinearLayout>
 
     <GridLayout
         android:id="@+id/gridCalendar"

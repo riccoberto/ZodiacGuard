@@ -19,6 +19,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import com.zodiacguard.app.R
 import com.zodiacguard.app.data.WorkDataStore
 import com.zodiacguard.app.data.WorkEntry
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -30,9 +31,7 @@ class NfcUnlockDialog(
     private lateinit var workDataStore: WorkDataStore
     private var isUnlocked = false
 
-    // Liste CORRETTE (le stesse di "Registra Ore")
     private val activities = arrayOf("Servizio", "Teatrino Montaggio", "Teatrino Smontaggio", "Teatrino Intero")
-    private val locations = arrayOf("Modena", "Vignola", "Castelfranco", "Bologna")
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)
@@ -79,10 +78,24 @@ class NfcUnlockDialog(
         actvActivity.setAdapter(activityAdapter)
         actvActivity.setText("Servizio", false)
 
-        // Configura dropdown Luogo (con le liste corrette)
-        val locationAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, locations)
-        actvLocation.setAdapter(locationAdapter)
-        actvLocation.setText("Modena", false)
+        viewLifecycleOwner.lifecycleScope.launch {
+            workDataStore.locationsFlow.collectLatest { locations ->
+                val activeLocations = locations.filterNot { it.isArchived }
+                actvLocation.setAdapter(
+                    ArrayAdapter(
+                        requireContext(),
+                        android.R.layout.simple_dropdown_item_1line,
+                        activeLocations.map { it.name }
+                    )
+                )
+                val base = activeLocations.firstOrNull { it.isBase }
+                if (actvLocation.text.isNullOrBlank() ||
+                    activeLocations.none { it.name == actvLocation.text.toString() }
+                ) {
+                    actvLocation.setText(base?.name ?: activeLocations.firstOrNull()?.name.orEmpty(), false)
+                }
+            }
+        }
 
         // Inizialmente disabilita tutto
         btnCheckIn.isEnabled = false

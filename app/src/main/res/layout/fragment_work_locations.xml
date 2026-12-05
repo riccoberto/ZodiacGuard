@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_background"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Luoghi e viaggi"
+            android:textColor="@color/zodiac_gold"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/tvBaseLocation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/app_text"
+            android:textSize="15sp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Minuti e chilometri sono totali giornalieri andata e ritorno. I valori modificati valgono per le nuove timbrature; lo storico resta invariato. Se cambi punto base, aggiorna i viaggi degli altri luoghi."
+            android:textColor="@color/app_text_secondary"
+            android:textSize="13sp"
+            android:layout_marginBottom="16dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddLocation"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="AGGIUNGI LUOGO"
+            app:backgroundTint="@color/zodiac_gold"
+            android:textColor="@color/zodiac_navy"
+            android:layout_marginBottom="16dp" />
+
+        <LinearLayout
+            android:id="@+id/locationsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBack"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="TORNA ALLA HOME"
+            app:backgroundTint="@color/zodiac_surface_raised"
+            android:textColor="@color/app_text"
+            android:layout_marginTop="12dp" />
+    </LinearLayout>
+</ScrollView>

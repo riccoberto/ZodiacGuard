@@ -24,6 +24,9 @@ import com.zodiacguard.app.R
 import com.zodiacguard.app.data.StatsHelper
 import com.zodiacguard.app.data.WorkDataStore
 import com.zodiacguard.app.data.WorkEntry
+import com.zodiacguard.app.data.WorkLocation
+import com.zodiacguard.app.data.WorkTravel
+import com.zodiacguard.app.data.MonthlyStatsHelper
 import com.zodiacguard.app.databinding.FragmentDashboardBinding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -44,6 +47,9 @@ class DashboardFragment : Fragment() {
     private var updatingDayModeSelection = false
     private var dayModeReady = false
     private var displayedDayMode = ""
+    private var selectedSpecialDayMode: String? = null
+    private var currentLocations: List<WorkLocation> = emptyList()
+    private var updatingLocationSelection = false
     private var currentEntries: List<WorkEntry> = emptyList()
     private lateinit var entryAdapter: EntryAdapter
 
@@ -83,20 +89,12 @@ class DashboardFragment : Fragment() {
             }
             updateStatsUI()
         }
-        setupSpinner(binding.spinnerLocation, R.array.locations) { newLocation ->
-            if (newLocation != selectedLocation) {
-                selectedLocation = newLocation
-                viewLifecycleOwner.lifecycleScope.launch {
-                    workDataStore.updateAllEntriesLocation(selectedDate, newLocation)
-                    val travelText = when(newLocation) {
-                        "Vignola", "Castelfranco" -> "1h 30m di viaggio aggiunte"
-                        "Bologna" -> "2h 00m di viaggio aggiunte"
-                        else -> "Viaggio rimosso"
-                    }
-                    Toast.makeText(requireContext(), "Sede aggiornata. $travelText", Toast.LENGTH_LONG).show()
-                }
+        setupLocationSpinner()
+        viewLifecycleOwner.lifecycleScope.launch {
+            workDataStore.locationsFlow.collectLatest { locations ->
+                currentLocations = locations
+                updateLocationSpinner()
             }
-            updateStatsUI()
         }
 
         binding.spinnerDayMode.onItemSelectedListener =
@@ -169,7 +167,8 @@ class DashboardFragment : Fragment() {
     private fun showCustomCalendar() {
         viewLifecycleOwner.lifecycleScope.launch {
             val allEntries = workDataStore.entriesFlow.first()
-            val datesWithData = allEntries.map { it.date }.toSet()
+            val datesWithData = allEntries.map { it.date }.toSet() +
+                workDataStore.specialDayModesFlow.first().keys
             
             val dialog = CustomCalendarDialog(
                 selectedDate,
@@ -191,14 +190,18 @@ class DashboardFragment : Fragment() {
                 val date = selectedDate
                 combine(
                     workDataStore.getEntriesForDate(date),
-                    workDataStore.getProductionModeForDate(date)
-                ) { entries, isProduction -> entries to isProduction }
-                    .collectLatest { (entries, isProduction) ->
+                    workDataStore.getProductionModeForDate(date),
+                    workDataStore.getSpecialDayModeForDate(date)
+                ) { entries, isProduction, specialMode ->
+                    Triple(entries, isProduction, specialMode)
+                }.collectLatest { (entries, isProduction, specialMode) ->
                     currentEntries = entries
                     isProductionMode = isProduction
+                    selectedSpecialDayMode = specialMode
                     entryAdapter.updateData(entries)
                     dayModeReady = true
                     updateDayModeSelection()
+                    updateLocationSpinner()
                     updateStatsUI()
                 }
             }
@@ -221,6 +224,7 @@ class DashboardFragment : Fragment() {
         val mode = when {
             currentEntries.any { it.activity == "Ferie" } -> "Ferie"
             currentEntries.any { it.activity == "Malattia" } -> "Malattia"
+            selectedSpecialDayMode != null -> selectedSpecialDayMode!!
             isProductionMode -> "Produzione"
             else -> "Ordinaria"
         }
@@ -228,7 +232,9 @@ class DashboardFragment : Fragment() {
             "Ordinaria" to 0,
             "Produzione" to 1,
             "Ferie" to 2,
-            "Malattia" to 3
+            "Malattia" to 3,
+            "Sciopero" to 4,
+            "Riposo" to 5
         )
         val position = positions.getValue(mode)
         displayedDayMode = mode
@@ -237,22 +243,24 @@ class DashboardFragment : Fragment() {
             binding.spinnerDayMode.setSelection(position)
             updatingDayModeSelection = false
         }
-        val isAbsence = mode == "Ferie" || mode == "Malattia"
+        val isNonWorkingDay = mode in setOf("Ferie", "Malattia", "Sciopero", "Riposo")
         binding.spinnerActivity.isEnabled = mode == "Ordinaria"
         binding.spinnerActivity.alpha = if (mode == "Ordinaria") 1f else 0.5f
-        binding.btnCheckIn.isEnabled = !isAbsence
-        binding.btnCheckOut.isEnabled = !isAbsence
+        binding.btnCheckIn.isEnabled = !isNonWorkingDay
+        binding.btnCheckOut.isEnabled = !isNonWorkingDay
         if (mode == "Produzione") selectedActivity = "Produzione"
     }
 
     private fun selectDayMode(mode: String) {
         when (mode) {
             "Ferie", "Malattia" -> selectAbsenceMode(mode)
+            "Sciopero", "Riposo" -> selectZeroHourMode(mode)
             "Produzione" -> {
                 if (selectedActivity != "Produzione") previousActivity = selectedActivity
                 selectedActivity = "Produzione"
                 isProductionMode = true
                 viewLifecycleOwner.lifecycleScope.launch {
+                    workDataStore.saveSpecialDayMode(selectedDate, null)
                     workDataStore.saveProductionMode(selectedDate, true)
                     workDataStore.updateAllEntriesActivity(selectedDate, "Produzione")
                 }
@@ -270,6 +278,7 @@ class DashboardFragment : Fragment() {
                         .setPositiveButton("Rimuovi") { _, _ ->
                             viewLifecycleOwner.lifecycleScope.launch {
                                 workDataStore.replaceEntriesForDate(selectedDate, emptyList())
+                                workDataStore.saveSpecialDayMode(selectedDate, null)
                                 workDataStore.saveProductionMode(selectedDate, false)
                             }
                         }
@@ -278,6 +287,7 @@ class DashboardFragment : Fragment() {
                     selectedActivity =
                         if (previousActivity == "Produzione") "Servizio" else previousActivity
                     viewLifecycleOwner.lifecycleScope.launch {
+                        workDataStore.saveSpecialDayMode(selectedDate, null)
                         workDataStore.saveProductionMode(selectedDate, false)
                         workDataStore.updateAllEntriesActivity(selectedDate, selectedActivity)
                     }
@@ -293,41 +303,131 @@ class DashboardFragment : Fragment() {
 
         val dateKey = selectedDate
         val applyMode = {
-            val date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(dateKey)
-                ?: throw IllegalArgumentException("Data selezionata non valida")
             val entries = listOf("ENTRATA" to 9 * 60, "USCITA" to 15 * 60 + 25)
                 .map { (type, minutes) ->
-                    val calendar = Calendar.getInstance().apply {
-                        time = date
-                        set(Calendar.HOUR_OF_DAY, minutes / 60)
-                        set(Calendar.MINUTE, minutes % 60)
-                        set(Calendar.SECOND, 0)
-                        set(Calendar.MILLISECOND, 0)
-                    }
                     WorkEntry(
-                        calendar.timeInMillis,
+                        WorkEntry.timestampFor(dateKey, minutes / 60, minutes % 60),
                         type,
                         mode,
-                        "Modena",
-                        dateKey
+                        currentLocations.firstOrNull { it.isBase && !it.isArchived }?.name
+                            ?: "Modena",
+                        dateKey,
+                        travelMinutes = 0,
+                        travelKm = 0.0,
+                        isBaseLocation = true
                     )
                 }
             viewLifecycleOwner.lifecycleScope.launch {
+                workDataStore.saveSpecialDayMode(dateKey, null)
                 workDataStore.saveProductionMode(dateKey, false)
                 workDataStore.replaceEntriesForDate(dateKey, entries)
             }
         }
-
         if (currentEntries.isEmpty()) {
             applyMode()
         } else {
             AlertDialog.Builder(requireContext())
                 .setTitle("Sostituire le marcature?")
-                .setMessage("Le marcature già presenti nel giorno verranno sostituite con Ferie/Malattia 09:00–15:25.")
+                .setMessage(
+                    "Le marcature già presenti nel giorno verranno sostituite con " +
+                        "Ferie/Malattia 09:00–15:25."
+                )
                 .setNegativeButton("Annulla") { _, _ -> updateDayModeSelection() }
                 .setPositiveButton("Sostituisci") { _, _ -> applyMode() }
                 .show()
         }
+    }
+
+    private fun selectZeroHourMode(mode: String) {
+        val date = selectedDate
+        val saveMode = {
+            viewLifecycleOwner.lifecycleScope.launch {
+                workDataStore.replaceEntriesForDate(date, emptyList())
+                workDataStore.saveProductionMode(date, false)
+                workDataStore.saveSpecialDayMode(date, mode)
+            }
+        }
+        if (currentEntries.isEmpty()) {
+            saveMode()
+        } else {
+            AlertDialog.Builder(requireContext())
+                .setTitle("Sostituire le marcature?")
+                .setMessage(
+                    "Le marcature presenti verranno rimosse e la giornata sarà registrata " +
+                        "come $mode, con zero ore."
+                )
+                .setNegativeButton("Annulla") { _, _ -> updateDayModeSelection() }
+                .setPositiveButton("Sostituisci") { _, _ -> saveMode() }
+                .show()
+        }
+    }
+
+    private fun setupLocationSpinner() {
+        binding.spinnerLocation.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    if (updatingLocationSelection) return
+                    val name = parent.getItemAtPosition(position).toString()
+                    if (name == selectedLocation) return
+                    val place = currentLocations.firstOrNull { it.name == name } ?: return
+                    selectedLocation = name
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        workDataStore.updateAllEntriesLocation(
+                            selectedDate,
+                            place.name,
+                            place.travelMinutes,
+                            place.travelKm,
+                            place.isBase
+                        )
+                        Toast.makeText(
+                            requireContext(),
+                            "Sede aggiornata. Viaggio: " +
+                                "${StatsHelper.minutesToText(place.travelMinutes)} · " +
+                                MonthlyStatsHelper.formatKm(place.travelKm),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    updateStatsUI()
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>) = Unit
+            }
+    }
+
+    private fun updateLocationSpinner() {
+        if (currentLocations.isEmpty()) return
+        val entryLocation = currentEntries.firstOrNull()?.location
+        val base = currentLocations.firstOrNull { it.isBase && !it.isArchived }
+        val selected = entryLocation ?: base?.name ?: currentLocations.first().name
+        val places = currentLocations.filter { !it.isArchived || it.name == selected }
+        val options = if (places.none { it.name == selected }) {
+            places + WorkLocation(
+                selected,
+                WorkTravel.legacyMinutes(selected),
+                0.0,
+                selected == "Modena",
+                isArchived = true
+            )
+        } else {
+            places
+        }
+        val adapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_item,
+            options.map { it.name }
+        ).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        updatingLocationSelection = true
+        binding.spinnerLocation.adapter = adapter
+        binding.spinnerLocation.setSelection(options.indexOfFirst { it.name == selected })
+        selectedLocation = selected
+        updatingLocationSelection = false
     }
 
     private fun updateDateDisplay() {
@@ -398,7 +498,9 @@ class DashboardFragment : Fragment() {
         
         binding.tvTotalHours.text = StatsHelper.minutesToText(stats.totalMinutes)
         binding.tvOrdinaryLabel.text = "Ordinarie: ${StatsHelper.minutesToText(stats.ordinaryMinutes)}"
-        binding.tvTravelTime.text = "Viaggio: ${StatsHelper.minutesToText(stats.travelMinutes)}"
+        binding.tvTravelTime.text =
+            "Viaggio: ${StatsHelper.minutesToText(stats.travelMinutes)} · " +
+                MonthlyStatsHelper.formatKm(stats.travelKm)
         
         val extraColor: Int
         val extraLabel: String

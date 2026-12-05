@@ -25,6 +25,7 @@ import com.zodiacguard.app.data.ThemePreferences
 import com.zodiacguard.app.data.WorkDataStore
 import com.zodiacguard.app.data.WorkEntry
 import com.zodiacguard.app.data.WorkEntryMerger
+import com.zodiacguard.app.data.WorkLocation
 import com.zodiacguard.app.databinding.FragmentSettingsBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -328,8 +329,21 @@ class SettingsFragment : Fragment() {
             val timestamp = entryJson.getLong("timestamp")
             val type = entryJson.getString("type")
             val date = entryJson.getString("date")
+            val travelMinutes = if (
+                entryJson.has("travelMinutes") && !entryJson.isNull("travelMinutes")
+            ) entryJson.getInt("travelMinutes") else null
+            val travelKm = if (
+                entryJson.has("travelKm") && !entryJson.isNull("travelKm")
+            ) entryJson.getDouble("travelKm") else null
+            val isBaseLocation = if (
+                entryJson.has("isBaseLocation") && !entryJson.isNull("isBaseLocation")
+            ) entryJson.getBoolean("isBaseLocation") else null
             if (timestamp < 0 || type !in setOf("ENTRATA", "USCITA") ||
-                !date.matches(Regex("""\d{4}-\d{2}-\d{2}"""))
+                !date.matches(Regex("""\d{4}-\d{2}-\d{2}""")) ||
+                (travelMinutes != null && travelMinutes < 0) ||
+                (travelKm != null && (!travelKm.isFinite() || travelKm < 0)) ||
+                (isBaseLocation == true && (travelMinutes ?: 0) != 0) ||
+                (isBaseLocation == true && (travelKm ?: 0.0) != 0.0)
             ) {
                 throw IOException("Marcatura non valida alla riga ${index + 1}")
             }
@@ -338,7 +352,10 @@ class SettingsFragment : Fragment() {
                 type = type,
                 activity = entryJson.optString("activity", "Servizio"),
                 location = entryJson.optString("location", "Modena"),
-                date = date
+                date = date,
+                travelMinutes = travelMinutes,
+                travelKm = travelKm,
+                isBaseLocation = isBaseLocation
             )
         }
     }
@@ -349,7 +366,9 @@ class SettingsFragment : Fragment() {
                 "settings",
                 "manualCounters",
                 "productionDays",
-                "dailyNotes"
+                "dailyNotes",
+                "locations",
+                "specialDayModes"
             ).any(backupJson::has)
         ) {
             throw IOException("Il file non ha una struttura di backup riconosciuta")
@@ -398,6 +417,49 @@ class SettingsFragment : Fragment() {
                 if (!days.getString(index).matches(Regex("""\d{4}-\d{2}-\d{2}"""))) {
                     throw IOException("Data di produzione non valida nel backup")
                 }
+
+                if (backupJson.has("locations") && backupJson.optJSONArray("locations") == null) {
+                    throw IOException("Elenco luoghi non valido nel backup")
+                }
+                backupJson.optJSONArray("locations")?.let { locations ->
+                    val parsedLocations = (0 until locations.length()).map { index ->
+                        val location = locations.getJSONObject(index)
+                        try {
+                            WorkLocation(
+                                name = location.getString("name"),
+                                travelMinutes = location.getInt("travelMinutes"),
+                                travelKm = location.optDouble("travelKm", 0.0),
+                                isBase = location.getBoolean("isBase"),
+                                isArchived = location.optBoolean("isArchived", false)
+                            ).also(WorkLocation::validate)
+                        } catch (exception: Exception) {
+                            throw IOException("Luogo non valido nel backup alla riga ${index + 1}", exception)
+                        }
+                    }
+                    if (parsedLocations.map { it.name.lowercase() }.distinct().size !=
+                        parsedLocations.size ||
+                        parsedLocations.count { it.isBase && !it.isArchived } != 1
+                    ) {
+                        throw IOException("I luoghi del backup devono avere nomi univoci e un solo punto base")
+                    }
+                }
+
+                if (backupJson.has("specialDayModes") &&
+                    backupJson.optJSONObject("specialDayModes") == null
+                ) {
+                    throw IOException("Elenco scioperi e riposi non valido nel backup")
+                }
+                backupJson.optJSONObject("specialDayModes")?.let { modes ->
+                    val keys = modes.keys()
+                    while (keys.hasNext()) {
+                        val date = keys.next()
+                        if (!date.matches(Regex("""\d{4}-\d{2}-\d{2}""")) ||
+                            modes.getString(date) !in setOf("Sciopero", "Riposo")
+                        ) {
+                            throw IOException("Modalità giornata non valida nel backup")
+                        }
+                    }
+                }
             }
         }
 
@@ -442,6 +504,21 @@ class SettingsFragment : Fragment() {
                 val workDataStore = WorkDataStore(requireContext())
                 val contractDataStore = ContractDataStore(requireContext())
                 val manualCounterDataStore = ManualCounterDataStore(requireContext())
+                if (backupJson.has("locations")) {
+                    val locationsJson = backupJson.getJSONArray("locations")
+                    val importedLocations = (0 until locationsJson.length()).map { index ->
+                        val location = locationsJson.getJSONObject(index)
+                        WorkLocation(
+                            name = location.getString("name"),
+                            travelMinutes = location.getInt("travelMinutes"),
+                            travelKm = location.optDouble("travelKm", 0.0),
+                            isBase = location.getBoolean("isBase"),
+                            isArchived = location.optBoolean("isArchived", false)
+                        )
+                    }
+                    workDataStore.mergeLocations(importedLocations)
+                    logDebug("Luoghi ripristinati: ${importedLocations.size}")
+                }
                 if (backupJson.has("settings")) {
                     val settings = backupJson.getJSONObject("settings")
                     val weeklyHours = settings.optInt("weeklyHours", 38)
@@ -525,6 +602,20 @@ class SettingsFragment : Fragment() {
                 val existingEntries = workDataStore.entriesFlow.first()
                 val mergeResult = WorkEntryMerger.merge(existingEntries, importedEntries)
                 workDataStore.saveAllEntries(mergeResult.entries)
+                if (backupJson.has("specialDayModes")) {
+                    val importedModesJson = backupJson.getJSONObject("specialDayModes")
+                    val importedModes = importedModesJson.keys().asSequence()
+                        .associateWith(importedModesJson::getString)
+                    val entriesDates = mergeResult.entries.map { it.date }.toSet()
+                    val specialModes = (workDataStore.specialDayModesFlow.first() + importedModes)
+                        .filterKeys { it !in entriesDates }
+                    workDataStore.saveAllSpecialDayModes(specialModes)
+                    logDebug(
+                        "Scioperi e riposi ripristinati: " +
+                            "${specialModes.size}; ignorati per giornate con marcature: " +
+                            "${(importedModes.keys intersect entriesDates).size}"
+                    )
+                }
                 val backupSaved = withContext(Dispatchers.IO) {
                     backupManager.createBackupNow()
                 }

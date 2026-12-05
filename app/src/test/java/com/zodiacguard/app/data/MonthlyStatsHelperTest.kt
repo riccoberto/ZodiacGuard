@@ -205,6 +205,60 @@ class MonthlyStatsHelperTest {
     }
 
     @Test
+    fun specialDayModesAreShownWithoutCountingConflictingWorkEntries() {
+        val date = "2026-10-05"
+        val stats = MonthlyStatsHelper.calculateMonthlyStats(
+            allEntries = listOf(
+                workEntry(8, "ENTRATA"),
+                workEntry(16, "USCITA")
+            ),
+            productionDays = emptySet(),
+            year = 2026,
+            month = 10,
+            weeklyHours = 38,
+            workDays = 6,
+            specialDayModes = mapOf(date to "Sciopero", "2026-10-13" to "Riposo")
+        )
+
+        assertEquals(0, stats.totalWorkedMinutes)
+        assertEquals(0, stats.mealTickets)
+        assertEquals(listOf("Riposo", "Sciopero"), stats.dailyStats.map { it.activity }.sorted())
+        assertEquals(listOf(0, 0), stats.dailyStats.map { it.totalMinutes })
+        assertEquals(listOf(emptyList<WorkEntry>(), emptyList()), stats.dailyStats.map { it.entries })
+    }
+
+    @Test
+    fun dailySummaryUsesSavedTravelSnapshotIncludingKilometersAndBaseFlag() {
+        val timestamp = WorkEntry.timestampFor("2026-10-05", 8, 0)
+        val entries = listOf(
+            WorkEntry(
+                timestamp, "ENTRATA", "Servizio", "Bologna", "2026-10-05",
+                travelMinutes = 75, travelKm = 64.5, isBaseLocation = false
+            ),
+            WorkEntry(
+                WorkEntry.timestampFor("2026-10-05", 16, 0), "USCITA",
+                "Servizio", "Bologna", "2026-10-05",
+                travelMinutes = 75, travelKm = 64.5, isBaseLocation = false
+            )
+        )
+
+        val stats = MonthlyStatsHelper.calculateMonthlyStats(
+            allEntries = entries,
+            productionDays = emptySet(),
+            year = 2026,
+            month = 10,
+            weeklyHours = 38,
+            workDays = 6
+        )
+
+        assertEquals(75, stats.totalTravelMinutes)
+        assertEquals(64.5, stats.totalTravelKm, 0.0)
+        assertEquals(75, stats.dailyStats.single().travelMinutes)
+        assertEquals(64.5, stats.dailyStats.single().travelKm, 0.0)
+        assertEquals(false, stats.dailyStats.single().isBaseLocation)
+    }
+
+    @Test
     fun weeklyContractMinutesIncludeTheConfiguredMinuteRemainder() {
         val stats = MonthlyStatsHelper.calculateMonthlyStats(
             allEntries = emptyList(),

@@ -73,6 +73,7 @@
             <TextView android:id="@+id/tvTotalOvertime" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Straordinari: 0h 00m" android:textColor="#FF5252" android:textSize="14sp" android:layout_marginBottom="4dp" />
             <TextView android:id="@+id/tvTotalBank" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Banca ore: 0h 00m" android:textColor="#64B5F6" android:textSize="14sp" android:layout_marginBottom="4dp" />
             <TextView android:id="@+id/tvTotalTravel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Viaggio: 0h 00m" android:textColor="#B388FF" android:textSize="14sp" android:layout_marginBottom="4dp" />
+            <TextView android:id="@+id/tvTotalTravelKm" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chilometri viaggio: 0,0 km" android:textColor="#B388FF" android:textSize="14sp" android:layout_marginBottom="4dp" />
             <TextView android:id="@+id/tvBalance" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Saldo: 0h 00m" android:textColor="@color/app_text" android:textSize="14sp" android:textStyle="bold" />
         </LinearLayout>
 

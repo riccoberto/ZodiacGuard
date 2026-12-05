@@ -12,6 +12,8 @@ import com.zodiacguard.app.R
 import com.zodiacguard.app.data.MonthlyStatsHelper
 import com.zodiacguard.app.data.WorkDataStore
 import com.zodiacguard.app.data.WorkEntry
+import com.zodiacguard.app.data.WorkTravel
+import com.zodiacguard.app.data.DailyTravel
 import com.zodiacguard.app.databinding.FragmentDayDetailBinding
 import com.zodiacguard.app.ui.dashboard.EntryAdapter
 import kotlinx.coroutines.flow.first
@@ -55,16 +57,19 @@ class DayDetailFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val allEntries = workDataStore.entriesFlow.first()
             val dayEntries = allEntries.filter { it.date == selectedDate }.sortedBy { it.timestamp }
+            val specialMode = workDataStore.specialDayModesFlow.first()[selectedDate]
             
-            if (dayEntries.isEmpty()) {
+            if (dayEntries.isEmpty() && specialMode == null) {
                 binding.tvDayActivity.text = "Nessuna marcatura"
                 binding.tvDayLocation.text = ""
                 binding.tvDayTotal.text = "Totale: 0h 00m"
+                binding.tvDayMarkerStatus.visibility = View.GONE
+                binding.recyclerViewDayEntries.visibility = View.GONE
                 return@launch
             }
 
-            val activity = dayEntries.first().activity
-            val location = dayEntries.first().location
+            val activity = specialMode ?: dayEntries.first().activity
+            val location = if (specialMode == null) dayEntries.first().location else ""
             val productionDates = workDataStore.productionDaysFlow.first()
             val isProduction = productionDates.contains(selectedDate)
 
@@ -79,11 +84,12 @@ class DayDetailFragment : Fragment() {
                 }
             }
 
-            val travelMinutes = when (location) {
-                "Vignola", "Castelfranco" -> 90
-                "Bologna" -> 120
-                else -> 0
+            val travel = if (specialMode != null) {
+                DailyTravel(0, 0.0, isBase = true)
+            } else {
+                WorkTravel.forEntries(dayEntries)
             }
+            val travelMinutes = travel.minutes
 
             val totalMinutes = workMinutes + travelMinutes
             
@@ -102,11 +108,23 @@ class DayDetailFragment : Fragment() {
             }
 
             binding.tvDayActivity.text = "Attività: $activity"
-            binding.tvDayLocation.text = "Sede: $location ${if (location != "Modena") "" else ""}"
+            binding.tvDayLocation.text =
+                if (location.isBlank()) "" else "Sede: $location"
             binding.tvDayTotal.text = "Totale ore: ${MonthlyStatsHelper.minutesToText(totalMinutes)}"
-            binding.tvDayTravel.text = "Viaggio: ${MonthlyStatsHelper.minutesToText(travelMinutes)}"
-            binding.tvDayProduction.text = "Modalità Produzione: ${if (isProduction) "SÌ" else "NO"}"
+            binding.tvDayTravel.text =
+                "Viaggio: ${MonthlyStatsHelper.minutesToText(travelMinutes)} · " +
+                    MonthlyStatsHelper.formatKm(travel.kilometers)
+            binding.tvDayProduction.text = if (specialMode != null) {
+                "Modalità giornata: $specialMode"
+            } else {
+                "Modalità Produzione: ${if (isProduction) "SÌ" else "NO"}"
+            }
             binding.tvDayMealTicket.text = "🍽️ Buoni pasto: $mealTickets"
+            binding.tvDayMarkerStatus.visibility =
+                if (specialMode != null) View.VISIBLE else View.GONE
+            binding.tvDayMarkerStatus.text = specialMode.orEmpty()
+            binding.recyclerViewDayEntries.visibility =
+                if (specialMode != null) View.GONE else View.VISIBLE
 
             val adapter = EntryAdapter(
                 dayEntries,

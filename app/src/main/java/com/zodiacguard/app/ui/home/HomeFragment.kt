@@ -48,6 +48,10 @@ class HomeFragment : Fragment() {
         binding.btnSettings.setOnClickListener {
             findNavController().navigateWithTransition(R.id.settingsFragment)
         }
+
+        binding.btnWorkLocations.setOnClickListener {
+            findNavController().navigateWithTransition(R.id.workLocationsFragment)
+        }
     }
 
     override fun onDestroyView() {

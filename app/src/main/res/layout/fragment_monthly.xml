@@ -122,6 +122,15 @@
                 android:textColor="#B388FF"
                 android:textSize="14sp"
                 android:layout_marginBottom="4dp" />
+
+            <TextView
+                android:id="@+id/tvTotalTravelKm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chilometri viaggio: 0,0 km"
+                android:textColor="#B388FF"
+                android:textSize="14sp"
+                android:layout_marginBottom="4dp" />
             
             <TextView
                 android:id="@+id/tvBalance"

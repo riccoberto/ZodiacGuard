@@ -10,7 +10,10 @@ data class WorkEntry(
     val type: String,              // "ENTRATA" o "USCITA"
     val activity: String,          // Servizio, Teatrino Montaggio, ecc.
     val location: String,          // Modena, Vignola, ecc.
-    val date: String               // Data in formato "yyyy-MM-dd" per raggruppare
+    val date: String,              // Data in formato "yyyy-MM-dd" per raggruppare
+    val travelMinutes: Int? = null,
+    val travelKm: Double? = null,
+    val isBaseLocation: Boolean? = null
 ) {
     fun withDate(date: String): WorkEntry {
         val localTime = Calendar.getInstance().apply { timeInMillis = timestamp }
@@ -65,20 +68,36 @@ data class WorkEntry(
         
         // Converte in stringa per il salvataggio
         fun toJson(entry: WorkEntry): String {
-            return "${entry.timestamp}|${entry.type}|${entry.activity}|${entry.location}|${entry.date}"
+            return listOf(
+                entry.timestamp,
+                entry.type,
+                entry.activity,
+                entry.location,
+                entry.date,
+                entry.travelMinutes?.toString().orEmpty(),
+                entry.travelKm?.toString().orEmpty(),
+                entry.isBaseLocation?.toString().orEmpty()
+            ).joinToString("|")
         }
         
         // Crea un WorkEntry da una stringa
         fun fromJson(json: String): WorkEntry? {
             return try {
-                val parts = json.split("|")
-                if (parts.size == 5) {
+                val parts = json.split("|", limit = 8)
+                if (parts.size == 5 || parts.size == 8) {
                     WorkEntry(
                         timestamp = parts[0].toLong(),
                         type = parts[1],
                         activity = parts[2],
                         location = parts[3],
-                        date = parts[4]
+                        date = parts[4],
+                        travelMinutes = parts.getOrNull(5)?.takeIf { it.isNotBlank() }?.toInt(),
+                        travelKm = parts.getOrNull(6)?.takeIf { it.isNotBlank() }?.toDouble(),
+                        isBaseLocation = when (parts.getOrNull(7)) {
+                            "true" -> true
+                            "false" -> false
+                            else -> null
+                        }
                     )
                 } else null
             } catch (e: Exception) {

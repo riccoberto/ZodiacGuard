@@ -1,23 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/app_background"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:fillViewport="true">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="ZGUARD"
-        android:textColor="@color/zodiac_gold"
-        android:textSize="44sp"
-        android:textStyle="bold"
-        android:fontFamily="sans-serif-medium"
-        android:letterSpacing="0.14"
-        android:layout_marginBottom="32dp" />
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ZGUARD"
+            android:textColor="@color/zodiac_gold"
+            android:textSize="44sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.14"
+            android:layout_marginBottom="32dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnDashboard"
@@ -97,4 +102,17 @@
         app:backgroundTint="@color/zodiac_gold"
         android:textColor="@color/zodiac_navy" />
 
-</LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWorkLocations"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="LUOGHI E VIAGGI"
+            android:textSize="15sp"
+            app:icon="@drawable/ic_home_monthly"
+            app:iconGravity="textStart"
+            app:iconPadding="12dp"
+            app:backgroundTint="@color/zodiac_gold"
+            android:textColor="@color/zodiac_navy"
+            android:layout_marginTop="16dp" />
+    </LinearLayout>
+</ScrollView>

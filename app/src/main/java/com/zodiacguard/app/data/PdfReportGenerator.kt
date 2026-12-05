@@ -108,7 +108,8 @@ class PdfReportGenerator(private val context: Context) {
             "Ordinarie ${MonthlyStatsHelper.minutesToText(stats.totalOrdinaryMinutes)}",
             "Straordinari ${MonthlyStatsHelper.minutesToText(stats.totalOvertimeMinutes)}",
             "Banca ore ${MonthlyStatsHelper.minutesToText(stats.totalBankMinutes)}",
-            "Viaggio ${MonthlyStatsHelper.minutesToText(stats.totalTravelMinutes)}",
+            "Viaggio ${MonthlyStatsHelper.minutesToText(stats.totalTravelMinutes)} · " +
+                MonthlyStatsHelper.formatKm(stats.totalTravelKm),
             "Saldo ${signedMinutes(stats.balanceMinutes)}",
             "Buoni pasto ${stats.mealTickets}",
             "Giornate fuori sede ${stats.outOfTownDays}"
@@ -254,9 +255,12 @@ class PdfReportGenerator(private val context: Context) {
     private fun drawDay(canvas: Canvas, baseline: Float, day: MonthlyStatsHelper.DailySummary) {
         val starts = columnStarts()
         val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-        val dayMarkings = day.entries.sortedBy { it.timestamp }.joinToString(" · ") { entry ->
-            val kind = if (entry.type == "ENTRATA") "E" else "U"
-            "${timeFormat.format(Date(entry.timestamp))} $kind"
+        val dayMarkings = when (day.activity) {
+            "Sciopero", "Riposo" -> day.activity
+            else -> day.entries.sortedBy { it.timestamp }.joinToString(" · ") { entry ->
+                val kind = if (entry.type == "ENTRATA") "E" else "U"
+                "${timeFormat.format(Date(entry.timestamp))} $kind"
+            }
         }
         val oneWayTravel = day.travelMinutes / 2
         val markings = if (oneWayTravel > 0) {
@@ -269,13 +273,27 @@ class PdfReportGenerator(private val context: Context) {
         } else {
             dayMarkings
         }
-        drawFittedText(canvas, markings, starts[1] + 3f, baseline, COLUMN_WIDTHS[1] - 6f, smallPaint)
+        val markingsWithKm = if (day.travelKm > 0) {
+            listOf(markings, MonthlyStatsHelper.formatKm(day.travelKm))
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+        } else {
+            markings
+        }
+        drawFittedText(
+            canvas,
+            markingsWithKm,
+            starts[1] + 3f,
+            baseline,
+            COLUMN_WIDTHS[1] - 6f,
+            smallPaint
+        )
 
         val icons = buildList {
             if (day.isProduction) add("P")
             if (day.hasMealTicket) add("BP")
             if (day.isTeatrino) add("T")
-            if (day.location != "Modena") add("KM")
+            if (!day.isBaseLocation) add("KM")
         }.joinToString(" · ")
         drawFittedText(canvas, icons, starts[2] + 3f, baseline, COLUMN_WIDTHS[2] - 6f, smallPaint)
         drawFittedText(

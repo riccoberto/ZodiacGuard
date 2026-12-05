@@ -89,7 +89,8 @@ object StatsHelper {
         val isOvertime: Boolean, // Se true = Rosso (Straordinari), Se false = Blu (Banca Ore)
         val locations: Set<String>,
         val isOutOfTown: Boolean,
-        val currentMinutes: Int = 0
+        val currentMinutes: Int = 0,
+        val travelKm: Double = 0.0
     )
 
     fun calculateDailyStats(
@@ -98,7 +99,7 @@ object StatsHelper {
         currentTime: Long = System.currentTimeMillis()
     ): DailyStats {
         if (entries.isEmpty() && !isProductionMode) {
-            return DailyStats(0, 0, 0, 0, false, emptySet(), false, 0)
+            return DailyStats(0, 0, 0, 0, false, emptySet(), false)
         }
 
         val sorted = entries.sortedBy { it.timestamp }
@@ -124,14 +125,15 @@ object StatsHelper {
             workMinutes += currentMinutes
         }
 
-        val travelMinutes = calculateTravelTime(sorted)
+        val travel = WorkTravel.forEntries(sorted)
+        val travelMinutes = travel.minutes
         val totalMinutes = workMinutes + travelMinutes
 
         val ordinaryMinutes = minOf(totalMinutes, DAILY_TARGET_MINUTES)
         val extraMinutes = maxOf(0, totalMinutes - DAILY_TARGET_MINUTES)
 
         val locations = sorted.map { it.location }.toSet()
-        val isOutOfTown = locations.any { it != "Modena" }
+        val isOutOfTown = locations.isNotEmpty() && !travel.isBase
 
         // SE PRODUZIONE È ATTIVA, TUTTO L'EXTRA (VIAGGIO + ESUBERO) È STRAORDINARIO (ROSSO)
         // ALTRIMENTI È BANCA ORE (BLU)
@@ -145,20 +147,11 @@ object StatsHelper {
             isOvertime = isOvertime, 
             locations = locations,
             isOutOfTown = isOutOfTown,
-            currentMinutes = currentMinutes
+            currentMinutes = currentMinutes,
+            travelKm = travel.kilometers
         )
     }
 
-    private fun calculateTravelTime(entries: List<WorkEntry>): Int {
-        if (entries.isEmpty()) return 0
-        val location = entries.first().location
-        return when (location) {
-            "Vignola", "Castelfranco" -> 90 
-            "Bologna" -> 120 
-            else -> 0 
-        }
-    }
-    
     fun minutesToText(minutes: Int): String {
         val h = minutes / 60
         val m = minutes % 60

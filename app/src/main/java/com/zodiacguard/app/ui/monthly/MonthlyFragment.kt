@@ -92,6 +92,7 @@ class MonthlyFragment : Fragment() {
             val productionDates = workDataStore.productionDaysFlow.first()
             val dailyNotes = workDataStore.notesFlow.first()
             val notesIncludedInPdf = workDataStore.notesIncludedInPdfFlow.first()
+            val specialDayModes = workDataStore.specialDayModesFlow.first()
             
             val stats = MonthlyStatsHelper.calculateMonthlyStats(
                 allEntries,
@@ -102,7 +103,8 @@ class MonthlyFragment : Fragment() {
                 workDays,
                 weeklyMinutes,
                 dailyNotes,
-                notesIncludedInPdf
+                notesIncludedInPdf,
+                specialDayModes
             )
 
             if (year != currentYear || month != currentMonth) return@launch
@@ -124,6 +126,8 @@ class MonthlyFragment : Fragment() {
         binding.tvTotalOvertime.text = "Straordinari: ${MonthlyStatsHelper.minutesToText(stats.totalOvertimeMinutes)}"
         binding.tvTotalBank.text = "Banca ore: ${MonthlyStatsHelper.minutesToText(stats.totalBankMinutes)}"
         binding.tvTotalTravel.text = "Viaggio: ${MonthlyStatsHelper.minutesToText(stats.totalTravelMinutes)}"
+        binding.tvTotalTravelKm.text =
+            "Chilometri viaggio: ${MonthlyStatsHelper.formatKm(stats.totalTravelKm)}"
         
         val balanceText = if (stats.balanceMinutes >= 0) {
             "Saldo: +${MonthlyStatsHelper.minutesToText(stats.balanceMinutes)}"

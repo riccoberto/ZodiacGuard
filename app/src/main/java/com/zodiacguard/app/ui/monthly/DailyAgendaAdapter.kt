@@ -29,14 +29,23 @@ class DailyAgendaAdapter(
         val day = visibleDailyStats()[position]
         
         holder.binding.tvDate.text = MonthlyStatsHelper.formatDate(day.date)
-        holder.binding.tvActivityLocation.text = "${day.activity} - ${day.location}"
+        holder.binding.tvActivityLocation.text = listOf(
+            day.activity.takeIf { it.isNotBlank() },
+            day.location.takeIf { it.isNotBlank() },
+            if (day.travelMinutes > 0 || day.travelKm > 0) {
+                "Viaggio ${MonthlyStatsHelper.minutesToText(day.travelMinutes)} · " +
+                    MonthlyStatsHelper.formatKm(day.travelKm)
+            } else {
+                null
+            }
+        ).filterNotNull().joinToString(" · ")
         holder.binding.tvHours.text = MonthlyStatsHelper.minutesToText(day.totalMinutes)
         
         // Simbolo teatrino
         holder.binding.tvTeatrinoBadge.visibility = if (day.isTeatrino) View.VISIBLE else View.GONE
         
         holder.binding.tvTravelBadge.visibility =
-            if (day.travelMinutes > 0) View.VISIBLE else View.GONE
+            if (!day.isBaseLocation) View.VISIBLE else View.GONE
         
         // Simbolo produzione
         holder.binding.tvProductionBadge.visibility = if (day.isProduction) View.VISIBLE else View.GONE

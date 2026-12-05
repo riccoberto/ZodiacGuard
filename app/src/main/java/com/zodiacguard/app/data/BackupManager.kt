@@ -122,6 +122,8 @@ class BackupManager(private val context: Context) {
         val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
         val entries = workDataStore.entriesFlow.first()
         val productionDays = workDataStore.productionDaysFlow.first()
+        val locations = workDataStore.locationsFlow.first()
+        val specialDayModes = workDataStore.specialDayModesFlow.first()
         val weeklyHours = contractDataStore.weeklyHoursFlow.first()
         val weeklyMinutes = contractDataStore.weeklyMinutesFlow.first()
         val workDays = contractDataStore.workDaysFlow.first()
@@ -130,7 +132,7 @@ class BackupManager(private val context: Context) {
         val dailyNotes = workDataStore.notesFlow.first()
 
         val backupJson = JSONObject()
-            .put("version", "1.1")
+            .put("version", "1.2")
             .put("lastUpdate", now)
         val settings = JSONObject()
             .put("weeklyHours", weeklyHours)
@@ -155,6 +157,19 @@ class BackupManager(private val context: Context) {
         backupJson.put("productionDays", JSONArray().apply {
             productionDays.forEach { put(it) }
         })
+        backupJson.put("specialDayModes", JSONObject(specialDayModes))
+        backupJson.put("locations", JSONArray().apply {
+            locations.forEach { location ->
+                put(
+                    JSONObject()
+                        .put("name", location.name)
+                        .put("travelMinutes", location.travelMinutes)
+                        .put("travelKm", location.travelKm)
+                        .put("isBase", location.isBase)
+                        .put("isArchived", location.isArchived)
+                )
+            }
+        })
         backupJson.put("dailyNotes", JSONObject().apply {
             dailyNotes.forEach { (date, note) -> put(date, note) }
         })
@@ -170,6 +185,9 @@ class BackupManager(private val context: Context) {
                         .put("activity", entry.activity)
                         .put("location", entry.location)
                         .put("date", entry.date)
+                        .put("travelMinutes", entry.travelMinutes ?: JSONObject.NULL)
+                        .put("travelKm", entry.travelKm ?: JSONObject.NULL)
+                        .put("isBaseLocation", entry.isBaseLocation ?: JSONObject.NULL)
                 )
             }
         })

@@ -28,6 +28,8 @@
         <item>Produzione</item>
         <item>Ferie</item>
         <item>Malattia</item>
+        <item>Sciopero</item>
+        <item>Riposo</item>
     </string-array>
 
 </resources>
