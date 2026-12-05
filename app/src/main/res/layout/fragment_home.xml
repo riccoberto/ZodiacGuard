@@ -34,7 +34,7 @@
         app:icon="@drawable/ic_home_clock"
         app:iconGravity="textStart"
         app:iconPadding="12dp"
-        app:backgroundTint="#66BB6A"
+        app:backgroundTint="@color/action_positive"
         android:textColor="@color/app_text"
         android:layout_marginBottom="16dp" />
 

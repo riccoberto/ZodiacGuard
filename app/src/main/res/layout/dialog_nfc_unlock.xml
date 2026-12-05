@@ -16,7 +16,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="ACCESSO RAPIDO · NFC"
-            android:textColor="#FFD700"
+            android:textColor="@color/zodiac_gold"
             android:textSize="11sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
@@ -71,9 +71,9 @@
             android:valueFrom="0"
             android:valueTo="100"
             android:value="0"
-            app:thumbColor="#FFD700"
-            app:trackColorActive="#FFD700"
-            app:trackColorInactive="#3F4A60"
+            app:thumbColor="@color/zodiac_gold"
+            app:trackColorActive="@color/zodiac_gold"
+            app:trackColorInactive="@color/control_inactive"
             app:tickVisible="false"
             android:layout_marginBottom="20dp" />
 
@@ -100,9 +100,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="14dp"
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                app:boxStrokeColor="#FFD700"
-                app:hintTextColor="#FFD700"
-                app:boxBackgroundColor="#2A2A3E">
+                app:boxStrokeColor="@color/zodiac_gold"
+                app:hintTextColor="@color/zodiac_gold"
+                app:boxBackgroundColor="@color/input_surface">
                 
                 <AutoCompleteTextView
                     android:id="@+id/actvActivity"
@@ -130,9 +130,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="14dp"
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                app:boxStrokeColor="#FFD700"
-                app:hintTextColor="#FFD700"
-                app:boxBackgroundColor="#2A2A3E">
+                app:boxStrokeColor="@color/zodiac_gold"
+                app:hintTextColor="@color/zodiac_gold"
+                app:boxBackgroundColor="@color/input_surface">
                 
                 <AutoCompleteTextView
                     android:id="@+id/actvLocation"
@@ -168,8 +168,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="false"
-                    app:thumbTint="#FFD700"
-                    app:trackTint="#66BB6A" />
+                    app:thumbTint="@color/zodiac_gold"
+                    app:trackTint="@color/action_positive" />
             </LinearLayout>
 
         </LinearLayout>
@@ -191,7 +191,7 @@
                 android:text="ENTRATA"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                app:backgroundTint="#66BB6A"
+                app:backgroundTint="@color/action_positive"
                 android:textColor="@color/app_text"
                 android:layout_marginEnd="8dp"
                 android:maxLines="1"
@@ -207,7 +207,7 @@
                 android:text="USCITA"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                app:backgroundTint="#FF5252"
+                app:backgroundTint="@color/action_negative"
                 android:textColor="@color/app_text"
                 android:maxLines="1"
                 android:paddingStart="8dp"

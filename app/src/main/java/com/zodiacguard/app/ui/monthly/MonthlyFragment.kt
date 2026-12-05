@@ -1,13 +1,13 @@
 package com.zodiacguard.app.ui.monthly
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -144,9 +144,18 @@ class MonthlyFragment : Fragment() {
 
         binding.pieChart.setData(
             listOf(
-                Pair(chartDistribution.ordinaryMinutes.toFloat(), Color.parseColor("#FFD700")),
-                Pair(chartDistribution.overtimeMinutes.toFloat(), Color.parseColor("#FF5252")),
-                Pair(chartDistribution.bankMinutes.toFloat(), Color.parseColor("#64B5F6"))
+                Pair(
+                    chartDistribution.ordinaryMinutes.toFloat(),
+                    ContextCompat.getColor(requireContext(), R.color.stat_ordinary)
+                ),
+                Pair(
+                    chartDistribution.overtimeMinutes.toFloat(),
+                    ContextCompat.getColor(requireContext(), R.color.stat_overtime)
+                ),
+                Pair(
+                    chartDistribution.bankMinutes.toFloat(),
+                    ContextCompat.getColor(requireContext(), R.color.stat_bank)
+                )
             ),
             expectedMinutes.toFloat(),
             stats.totalWorkedMinutes,

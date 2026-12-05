@@ -2,7 +2,6 @@ package com.zodiacguard.app.ui.dashboard
 
 import android.app.Dialog
 import android.content.Context
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +10,7 @@ import android.widget.Button
 import android.widget.GridLayout
 import android.widget.TextView
 import androidx.fragment.app.DialogFragment
+import androidx.core.content.ContextCompat
 import com.zodiacguard.app.R
 import java.text.SimpleDateFormat
 import java.util.*
@@ -73,7 +73,7 @@ class CustomCalendarDialog(
         arrayOf("L", "M", "M", "G", "V", "S", "D").forEach { day ->
             grid.addView(TextView(requireContext()).apply {
                 text = day
-                setTextColor(Color.parseColor("#FFD700"))
+                setTextColor(ContextCompat.getColor(requireContext(), R.color.zodiac_gold))
                 textSize = 14f
                 setPadding(8, 8, 8, 8)
                 gravity = android.view.Gravity.CENTER
@@ -101,15 +101,17 @@ class CustomCalendarDialog(
                 setPadding(12, 12, 12, 12)
                 gravity = android.view.Gravity.CENTER
                 if (dateString in datesWithData) {
-                    setBackgroundColor(Color.parseColor("#4A90E2"))
-                    setTextColor(Color.WHITE)
+                    setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.stat_bank))
+                    setTextColor(
+                        ContextCompat.getColor(requireContext(), R.color.calendar_data_text)
+                    )
                 } else {
-                    setBackgroundColor(Color.TRANSPARENT)
-                    setTextColor(Color.WHITE)
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    setTextColor(ContextCompat.getColor(requireContext(), R.color.app_text))
                 }
                 if (dateString == selectedDate) {
-                    setBackgroundColor(Color.parseColor("#FFD700"))
-                    setTextColor(Color.parseColor("#000033"))
+                    setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.zodiac_gold))
+                    setTextColor(ContextCompat.getColor(requireContext(), R.color.zodiac_navy))
                 }
                 setOnClickListener {
                     onDateSelected(dateString)

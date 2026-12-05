@@ -191,8 +191,8 @@
             app:icon="@drawable/ic_nfc"
             app:iconGravity="textStart"
             app:iconPadding="12dp"
-            app:backgroundTint="#64B5F6"
-            android:textColor="@color/app_text"
+            app:backgroundTint="@color/action_secondary"
+            android:textColor="@color/action_secondary_text"
             android:layout_marginBottom="16dp" />
 
         <TextView
@@ -256,7 +256,7 @@
             app:icon="@drawable/ic_restore"
             app:iconGravity="textStart"
             app:iconPadding="12dp"
-            app:backgroundTint="#66BB6A"
+            app:backgroundTint="@color/action_positive"
             android:textColor="@color/app_text"
             android:layout_marginBottom="16dp" />
 
@@ -267,7 +267,7 @@
             android:text="RECUPERA BACKUP AUTOMATICO LOCALE"
             android:textSize="14sp"
             android:textStyle="bold"
-            app:backgroundTint="#64B5F6"
+            app:backgroundTint="@color/action_secondary"
             android:textColor="@color/zodiac_navy"
             android:layout_marginBottom="16dp" />
 
@@ -287,7 +287,7 @@
             android:layout_height="wrap_content"
             android:minHeight="150dp"
             android:background="@drawable/bg_surface_card"
-            android:textColor="#9AE6B4"
+            android:textColor="@color/status_success_text"
             android:textSize="12sp"
             android:fontFamily="monospace"
             android:padding="12dp"

@@ -1,15 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Colori principali Zodiac Guard -->
-    <color name="zodiac_navy">#283746</color>
-    <color name="zodiac_gold">#755A2B</color>
-    <color name="zodiac_surface">#FAF8F3</color>
-    <color name="zodiac_surface_raised">#E8E7DF</color>
-    <color name="zodiac_outline">#D2D1C8</color>
-    <color name="zodiac_text_muted">#66717C</color>
-    <color name="app_background">#F1F0E9</color>
-    <color name="app_text">#283746</color>
-    <color name="app_text_secondary">#596774</color>
+    <color name="zodiac_navy">#262C33</color>
+    <color name="zodiac_gold">#8CC8BD</color>
+    <color name="zodiac_surface">#3D444B</color>
+    <color name="zodiac_surface_raised">#464E56</color>
+    <color name="zodiac_outline">#59636D</color>
+    <color name="zodiac_text_muted">#B7C0C8</color>
+    <color name="app_background">#343A40</color>
+    <color name="app_text">#F3F4F6</color>
+    <color name="app_text_secondary">#CCD2D8</color>
+
+    <color name="stat_ordinary">#A7C9B5</color>
+    <color name="stat_overtime">#F0A2A2</color>
+    <color name="stat_bank">#98BFE5</color>
+    <color name="stat_travel">#C1AFE0</color>
+    <color name="stat_contract">#A5B6B2</color>
+    <color name="action_positive">#32765D</color>
+    <color name="action_negative">#A04452</color>
+    <color name="action_secondary">#88AFC4</color>
+    <color name="action_secondary_text">#262C33</color>
+    <color name="action_destructive">#8A414A</color>
+    <color name="action_delete">#C43E52</color>
+    <color name="status_success_text">#A8D9B6</color>
+    <color name="control_inactive">#59636D</color>
+    <color name="chart_expected">#AEB8B4</color>
+    <color name="chart_track">#59636D</color>
+    <color name="chart_overrun">#F0A2A2</color>
+    <color name="chart_travel_overlay">#C1AFE0</color>
+    <color name="chart_center">#252B32</color>
+    <color name="chart_center_text">#F3F4F6</color>
+    <color name="calendar_data_text">#262C33</color>
+    <color name="zodiac_ripple">#338CC8BD</color>
+    <color name="input_surface">#3D444B</color>
     
     <!-- Colori standard necessari -->
     <color name="black">#FF000000</color>

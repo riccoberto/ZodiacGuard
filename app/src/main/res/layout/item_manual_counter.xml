@@ -30,7 +30,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:textColor="#AAB7CA"
+        android:textColor="@color/app_text_secondary"
         android:textSize="12sp" />
 
     <TextView
@@ -38,7 +38,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:textColor="#AAB7CA"
+        android:textColor="@color/app_text_secondary"
         android:textSize="12sp" />
 
     <LinearLayout
@@ -57,7 +57,7 @@
             android:maxLines="1"
             android:selectAllOnFocus="true"
             android:textColor="@color/app_text"
-            android:textColorHint="#AAB7CA" />
+            android:textColorHint="@color/zodiac_text_muted" />
 
         <EditText
             android:id="@+id/etAdjustHours"
@@ -70,7 +70,7 @@
             android:maxLines="1"
             android:selectAllOnFocus="true"
             android:textColor="@color/app_text"
-            android:textColorHint="#AAB7CA" />
+            android:textColorHint="@color/zodiac_text_muted" />
 
         <EditText
             android:id="@+id/etAdjustMinutes"
@@ -83,7 +83,7 @@
             android:maxLines="1"
             android:selectAllOnFocus="true"
             android:textColor="@color/app_text"
-            android:textColorHint="#AAB7CA" />
+            android:textColorHint="@color/zodiac_text_muted" />
     </LinearLayout>
 
     <LinearLayout
@@ -128,7 +128,7 @@
             android:text="@string/manual_counter_delete"
             android:textSize="10sp"
             android:textColor="@color/app_text"
-            app:backgroundTint="#8A3434"
+            app:backgroundTint="@color/action_destructive"
             app:cornerRadius="12dp" />
     </LinearLayout>
 </LinearLayout>

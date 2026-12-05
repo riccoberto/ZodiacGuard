@@ -74,7 +74,7 @@
                     android:minWidth="0dp"
                     android:text="OGGI"
                     android:textSize="12sp"
-                    app:backgroundTint="#66BB6A"
+                    app:backgroundTint="@color/action_positive"
                     android:textColor="@color/app_text"
                     android:layout_marginEnd="4dp" />
 
@@ -119,11 +119,11 @@
             android:background="@drawable/bg_chart_track"
             android:clipToOutline="true">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
-                <View android:id="@+id/barOrdinary" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="#FFD700" />
-                <View android:id="@+id/barTravel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="#B388FF" />
-                <View android:id="@+id/barExtra" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="#FF5252" />
+                <View android:id="@+id/barOrdinary" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@color/stat_ordinary" />
+                <View android:id="@+id/barTravel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/stat_travel" />
+                <View android:id="@+id/barExtra" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/stat_overtime" />
             </LinearLayout>
-            <View android:id="@+id/barCurrentTime" android:layout_width="3dp" android:layout_height="match_parent" android:background="#FFFFFF" android:layout_gravity="start" />
+            <View android:id="@+id/barCurrentTime" android:layout_width="3dp" android:layout_height="match_parent" android:background="@color/app_text" android:layout_gravity="start" />
         </FrameLayout>
         
         <LinearLayout
@@ -131,8 +131,8 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginBottom="18dp">
-            <TextView android:id="@+id/tvOrdinaryLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Ordinarie: 0h 00m" android:textColor="#FFD700" android:textSize="12sp" />
-            <TextView android:id="@+id/tvExtraLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Extra: 0h 00m" android:textColor="#FF5252" android:textSize="12sp" android:gravity="end" />
+            <TextView android:id="@+id/tvOrdinaryLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Ordinarie: 0h 00m" android:textColor="@color/stat_ordinary" android:textSize="12sp" />
+            <TextView android:id="@+id/tvExtraLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Extra: 0h 00m" android:textColor="@color/stat_overtime" android:textSize="12sp" android:gravity="end" />
         </LinearLayout>
 
         <TextView
@@ -154,7 +154,7 @@
             android:paddingHorizontal="12dp"
             android:layout_marginBottom="16dp" />
 
-        <TextView android:id="@+id/tvTravelTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Viaggio: 0h 00m" android:textColor="#B388FF" android:textSize="14sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
+        <TextView android:id="@+id/tvTravelTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Viaggio: 0h 00m" android:textColor="@color/stat_travel" android:textSize="14sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -176,8 +176,8 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginBottom="24dp">
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnCheckIn" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="ENTRATA" android:textSize="14sp" android:textStyle="bold" app:icon="@drawable/ic_entry" app:iconGravity="textStart" app:iconPadding="6dp" app:backgroundTint="#66BB6A" android:layout_marginEnd="8dp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnCheckOut" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="USCITA" android:textSize="14sp" android:textStyle="bold" app:icon="@drawable/ic_exit" app:iconGravity="textStart" app:iconPadding="6dp" app:backgroundTint="#FF5252" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCheckIn" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="ENTRATA" android:textSize="14sp" android:textStyle="bold" app:icon="@drawable/ic_entry" app:iconGravity="textStart" app:iconPadding="6dp" app:backgroundTint="@color/action_positive" android:layout_marginEnd="8dp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCheckOut" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="USCITA" android:textSize="14sp" android:textStyle="bold" app:icon="@drawable/ic_exit" app:iconGravity="textStart" app:iconPadding="6dp" app:backgroundTint="@color/action_negative" />
         </LinearLayout>
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Note di giornata" android:textColor="@color/zodiac_gold" android:textSize="14sp" android:textStyle="bold" android:fontFamily="sans-serif-medium" android:layout_marginBottom="8dp" />

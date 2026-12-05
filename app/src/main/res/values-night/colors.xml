@@ -9,4 +9,26 @@
     <color name="app_background">#101827</color>
     <color name="app_text">#F4F6FB</color>
     <color name="app_text_secondary">#B5C0D0</color>
+    <color name="stat_ordinary">#FFD700</color>
+    <color name="stat_overtime">#FF5252</color>
+    <color name="stat_bank">#64B5F6</color>
+    <color name="stat_travel">#B388FF</color>
+    <color name="stat_contract">#FFB74D</color>
+    <color name="action_positive">#66BB6A</color>
+    <color name="action_negative">#FF5252</color>
+    <color name="action_secondary">#64B5F6</color>
+    <color name="action_secondary_text">#F4F6FB</color>
+    <color name="action_destructive">#8A3434</color>
+    <color name="action_delete">#C43E52</color>
+    <color name="status_success_text">#9AE6B4</color>
+    <color name="control_inactive">#3F4A60</color>
+    <color name="chart_expected">#795548</color>
+    <color name="chart_track">#526174</color>
+    <color name="chart_overrun">#FFB74D</color>
+    <color name="chart_travel_overlay">#D9C2FF</color>
+    <color name="chart_center">#192437</color>
+    <color name="chart_center_text">#FFFFFF</color>
+    <color name="calendar_data_text">#FFFFFF</color>
+    <color name="zodiac_ripple">#33F2C94C</color>
+    <color name="input_surface">#2A2A3E</color>
 </resources>

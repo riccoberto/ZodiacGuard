@@ -1,6 +1,5 @@
 package com.zodiacguard.app.ui.dashboard
 
-import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -14,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import androidx.lifecycle.lifecycleScope
@@ -506,10 +506,10 @@ class DashboardFragment : Fragment() {
         val extraLabel: String
         
         if (stats.isOvertime) {
-            extraColor = Color.parseColor("#FF5252")
+            extraColor = ContextCompat.getColor(requireContext(), R.color.stat_overtime)
             extraLabel = "Straordinari: ${StatsHelper.minutesToText(stats.extraMinutes)}"
         } else {
-            extraColor = Color.parseColor("#4A90E2")
+            extraColor = ContextCompat.getColor(requireContext(), R.color.stat_bank)
             extraLabel = "Banca Ore: ${StatsHelper.minutesToText(stats.extraMinutes)}"
         }
         
@@ -553,9 +553,15 @@ class DashboardFragment : Fragment() {
                 binding.barExtra.layoutParams = extraParams
                 
                 // Mostra solo la barra ordinaria (gialla) come placeholder
-                binding.barOrdinary.setBackgroundColor(Color.parseColor("#FFD700"))
-                binding.barTravel.setBackgroundColor(Color.parseColor("#B388FF"))
-                binding.barExtra.setBackgroundColor(Color.parseColor("#4A90E2"))
+                binding.barOrdinary.setBackgroundColor(
+                    ContextCompat.getColor(requireContext(), R.color.stat_ordinary)
+                )
+                binding.barTravel.setBackgroundColor(
+                    ContextCompat.getColor(requireContext(), R.color.stat_travel)
+                )
+                binding.barExtra.setBackgroundColor(
+                    ContextCompat.getColor(requireContext(), R.color.stat_bank)
+                )
                 return@post
             }
             
@@ -574,10 +580,17 @@ class DashboardFragment : Fragment() {
             extraParams.weight = stats.extraMinutes.toFloat()
             binding.barExtra.layoutParams = extraParams
             
-            val extraColor = if (stats.isOvertime) Color.parseColor("#FF5252") else Color.parseColor("#4A90E2")
+            val extraColor = ContextCompat.getColor(
+                requireContext(),
+                if (stats.isOvertime) R.color.stat_overtime else R.color.stat_bank
+            )
             binding.barExtra.setBackgroundColor(extraColor)
-            binding.barTravel.setBackgroundColor(Color.parseColor("#B388FF"))
-            binding.barOrdinary.setBackgroundColor(Color.parseColor("#FFD700"))
+            binding.barTravel.setBackgroundColor(
+                ContextCompat.getColor(requireContext(), R.color.stat_travel)
+            )
+            binding.barOrdinary.setBackgroundColor(
+                ContextCompat.getColor(requireContext(), R.color.stat_ordinary)
+            )
         }
     }
 

@@ -3,12 +3,13 @@ package com.zodiacguard.app.ui.monthly
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import androidx.core.content.ContextCompat
+import com.zodiacguard.app.R
 import java.util.Locale
 
 class PieChartView @JvmOverloads constructor(
@@ -18,12 +19,19 @@ class PieChartView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val density = resources.displayMetrics.density
+    private val expectedColor = ContextCompat.getColor(context, R.color.chart_expected)
+    private val trackColor = ContextCompat.getColor(context, R.color.chart_track)
+    private val overrunColor = ContextCompat.getColor(context, R.color.chart_overrun)
+    private val centerColor = ContextCompat.getColor(context, R.color.chart_center)
+    private val centerTextColor = ContextCompat.getColor(context, R.color.chart_center_text)
+    private val travelOverlayColor =
+        ContextCompat.getColor(context, R.color.chart_travel_overlay)
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.BUTT
     }
     private val travelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = TRAVEL_OVERLAY_COLOR
+        color = travelOverlayColor
         alpha = 155
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.BUTT
@@ -33,22 +41,22 @@ class PieChartView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(25, 36, 55)
+        color = centerColor
         style = Paint.Style.FILL
     }
     private val totalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = centerTextColor
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(190, 200, 215)
+        color = ContextCompat.getColor(context, R.color.app_text_secondary)
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
         letterSpacing = 0.05f
     }
     private val detailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(255, 183, 77)
+        color = expectedColor
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
@@ -104,7 +112,7 @@ class PieChartView @JvmOverloads constructor(
             centerX + size * 0.47f,
             centerY + size * 0.47f
         )
-        outerPaint.color = TRACK_COLOR
+        outerPaint.color = trackColor
         outerPaint.alpha = 155
         canvas.drawArc(outerBounds, 0f, 360f, false, outerPaint)
 
@@ -115,7 +123,7 @@ class PieChartView @JvmOverloads constructor(
             centerX + ringRadius,
             centerY + ringRadius
         )
-        ringPaint.color = EXPECTED_COLOR
+        ringPaint.color = expectedColor
         ringPaint.alpha = 185
         canvas.drawArc(ringBounds, 0f, 360f, false, ringPaint)
 
@@ -211,7 +219,7 @@ class PieChartView @JvmOverloads constructor(
         )
         val excess = categoryTotal - expectedTotal
         val sweepAngle = (excess / expectedTotal * 360f).coerceAtMost(360f) * progress
-        outerPaint.color = OVERRUN_COLOR
+        outerPaint.color = overrunColor
         outerPaint.alpha = 255
         outerPaint.strokeWidth = strokeWidth
         canvas.drawArc(outerBounds, -90f, sweepAngle, false, outerPaint)
@@ -292,10 +300,6 @@ class PieChartView @JvmOverloads constructor(
 
     private companion object {
         const val MINUTES_PER_HOUR = 60
-        const val EXPECTED_COLOR = 0xFF795548.toInt()
-        const val TRACK_COLOR = 0xFF526174.toInt()
-        const val OVERRUN_COLOR = 0xFFFFB74D.toInt()
-        const val TRAVEL_OVERLAY_COLOR = 0xFFD9C2FF.toInt()
         const val CHART_ANIMATION_DURATION_MS = 650L
     }
 }

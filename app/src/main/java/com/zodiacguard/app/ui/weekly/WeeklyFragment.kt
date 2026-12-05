@@ -1,12 +1,13 @@
 package com.zodiacguard.app.ui.weekly
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.core.content.ContextCompat
+import com.zodiacguard.app.R
 import androidx.lifecycle.lifecycleScope
 import com.zodiacguard.app.data.ContractDataStore
 import com.zodiacguard.app.data.MonthlyStatsHelper
@@ -104,9 +105,18 @@ class WeeklyFragment : Fragment() {
         // NUOVI COLORI
         binding.pieChart.setData(
             listOf(
-                Pair(distribution.ordinaryMinutes.toFloat(), Color.parseColor("#FFD700")),
-                Pair(distribution.overtimeMinutes.toFloat(), Color.parseColor("#FF5252")),
-                Pair(distribution.bankMinutes.toFloat(), Color.parseColor("#64B5F6"))
+                Pair(
+                    distribution.ordinaryMinutes.toFloat(),
+                    ContextCompat.getColor(requireContext(), R.color.stat_ordinary)
+                ),
+                Pair(
+                    distribution.overtimeMinutes.toFloat(),
+                    ContextCompat.getColor(requireContext(), R.color.stat_overtime)
+                ),
+                Pair(
+                    distribution.bankMinutes.toFloat(),
+                    ContextCompat.getColor(requireContext(), R.color.stat_bank)
+                )
             ),
             expectedMinutes.toFloat(),
             stats.totalWorkedMinutes,
@@ -117,13 +127,13 @@ class WeeklyFragment : Fragment() {
             )
         )
 
-        binding.tvLegendOrdinary.text = "🟡 Ordinarie: ${formatMin(stats.totalOrdinaryMinutes)}"
-        binding.tvLegendOvertime.text = "🔴 Straordinari: ${formatMin(stats.totalOvertimeMinutes)}"
-        binding.tvLegendBank.text = "🔵 Banca Ore: ${formatMin(stats.totalBankMinutes)}"
+        binding.tvLegendOrdinary.text = "Ordinarie: ${formatMin(stats.totalOrdinaryMinutes)}"
+        binding.tvLegendOvertime.text = "Straordinari: ${formatMin(stats.totalOvertimeMinutes)}"
+        binding.tvLegendBank.text = "Banca Ore: ${formatMin(stats.totalBankMinutes)}"
         binding.tvLegendTravel.text =
-            "🟣 Viaggio sovrapposto, già incluso: ${formatMin(stats.totalTravelMinutes)}"
-        binding.tvLegendExpected.text = "🟤 Anello interno: ore attese"
-        binding.tvLegendOverrun.text = "🟠 Anello esterno: oltre il contratto"
+            "Viaggio sovrapposto, già incluso: ${formatMin(stats.totalTravelMinutes)}"
+        binding.tvLegendExpected.text = "Anello interno: ore attese"
+        binding.tvLegendOverrun.text = "Anello esterno: oltre il contratto"
 
         binding.tvTeatriniCount.text = if (stats.teatriniCount.isEmpty()) "Nessun teatrino" 
             else stats.teatriniCount.entries.joinToString("\n") { "${it.key}: ${it.value}" }
